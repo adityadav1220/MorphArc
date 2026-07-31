@@ -2,9 +2,11 @@ import { useRef } from 'react'
 import './App.css'
 import { Experience, type ExperienceHandle } from './components/Experience'
 import { InterfaceOverlay } from './components/InterfaceOverlay'
+import { useCamera } from './hooks/useCamera'
 
 function App() {
   const experienceRef = useRef<ExperienceHandle>(null)
+  const camera = useCamera()
 
   return (
     <main className="app-shell">
@@ -24,7 +26,10 @@ function App() {
         <Experience ref={experienceRef} />
       </section>
 
-      <InterfaceOverlay onReset={() => experienceRef.current?.resetView()} />
+      <InterfaceOverlay
+        camera={camera}
+        onReset={() => experienceRef.current?.resetView()}
+      />
     </main>
   )
 }
