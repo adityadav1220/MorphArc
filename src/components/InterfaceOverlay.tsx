@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CameraController, CameraStatus } from '../hooks/useCamera'
 import { useHandTracking } from '../hooks/useHandTracking'
 import type { HandTrackingStatus } from '../hand-tracking/types'
 import { CameraPanel } from './CameraPanel'
 import type { HandLandmarkOverlayHandle } from './HandLandmarkOverlay'
 import { GestureEngine } from '../gestures/GestureEngine'
+import type { GestureRotationController } from '../model-interaction/GestureRotationController'
+import { ModelRotationStatus } from './ModelRotationStatus'
 
 interface InterfaceOverlayProps {
   camera: CameraController
   onReset: () => void
+  gestureEngine: GestureEngine
+  rotationController: GestureRotationController
 }
 
 const CAMERA_STATUS_LABELS: Record<CameraStatus, string> = {
@@ -30,10 +34,14 @@ const TRACKING_STATUS_LABELS: Record<HandTrackingStatus, string> = {
   unsupported: 'Hand tracking: Unsupported',
 }
 
-export function InterfaceOverlay({ camera, onReset }: InterfaceOverlayProps) {
+export function InterfaceOverlay({
+  camera,
+  onReset,
+  gestureEngine,
+  rotationController,
+}: InterfaceOverlayProps) {
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
   const overlayRef = useRef<HandLandmarkOverlayHandle>(null)
-  const gestureEngine = useMemo(() => new GestureEngine(), [])
   const drawTrackingResult = useCallback(
     (result: Parameters<HandLandmarkOverlayHandle['draw']>[0]) => {
       const gestures = gestureEngine.process(result)
@@ -98,11 +106,14 @@ export function InterfaceOverlay({ camera, onReset }: InterfaceOverlayProps) {
               {status}
             </li>
           ))}
+          <ModelRotationStatus controller={rotationController} />
         </ul>
       </aside>
 
       <div className="controls-bar">
-        <p className="interaction-hint">Drag to rotate · Scroll to zoom</p>
+        <p className="interaction-hint">
+          Pinch with your left hand, then move to rotate · Mouse drag and scroll remain available
+        </p>
         <button className="reset-button" type="button" onClick={onReset}>
           Reset View
         </button>

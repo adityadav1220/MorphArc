@@ -19,6 +19,6 @@ describe('GestureDiagnosticsPanel', () => {
     expect(screen.getByText('Rotation pinch')).toBeTruthy()
     expect(screen.getByText('Active')).toBeTruthy()
     expect(screen.getAllByText('Detected')).toHaveLength(2)
-    expect(screen.getByText('Gesture diagnostics only — model control is not enabled')).toBeTruthy()
+    expect(screen.getByText('Left pinch controls model rotation · Right-hand zoom is diagnostics-only')).toBeTruthy()
   })
 })

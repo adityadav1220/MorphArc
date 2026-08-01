@@ -610,6 +610,15 @@ a:focus-visible {
   box-shadow: 0 0 0 3px rgb(114 227 195 / 12%), 0 0 14px rgb(114 227 195 / 52%);
 }
 
+.status-item--active {
+  color: #d9fff4;
+}
+
+.status-item--active .status-dot {
+  background: #72e3c3;
+  box-shadow: 0 0 10px rgb(114 227 195 / 48%);
+}
+
 .controls-bar {
   position: absolute;
   right: clamp(1.25rem, 4vw, 3.5rem);

@@ -1,12 +1,18 @@
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import './App.css'
 import { Experience, type ExperienceHandle } from './components/Experience'
 import { InterfaceOverlay } from './components/InterfaceOverlay'
 import { useCamera } from './hooks/useCamera'
+import { GestureEngine } from './gestures/GestureEngine'
+import { GestureRotationController } from './model-interaction/GestureRotationController'
 
 function App() {
   const experienceRef = useRef<ExperienceHandle>(null)
   const camera = useCamera()
+  const gestureEngine = useMemo(() => new GestureEngine(), [])
+  const rotationController = useMemo(() => new GestureRotationController(), [])
+
+  useEffect(() => rotationController.connect(gestureEngine), [gestureEngine, rotationController])
 
   return (
     <main className="app-shell">
@@ -23,11 +29,13 @@ function App() {
       </header>
 
       <section id="viewer" className="viewer" aria-label="Interactive 3D viewer">
-        <Experience ref={experienceRef} />
+        <Experience ref={experienceRef} rotationController={rotationController} />
       </section>
 
       <InterfaceOverlay
         camera={camera}
+        gestureEngine={gestureEngine}
+        rotationController={rotationController}
         onReset={() => experienceRef.current?.resetView()}
       />
     </main>

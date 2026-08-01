@@ -5,16 +5,27 @@ import {
   MouseOrbitControls,
   type MouseOrbitControlsHandle,
 } from './MouseOrbitControls'
+import type { GestureRotationController } from '../model-interaction/GestureRotationController'
+import { resetCompleteView } from '../model-interaction/resetCompleteView'
 
 export interface ExperienceHandle {
   resetView: () => void
 }
 
-export const Experience = forwardRef<ExperienceHandle>(function Experience(_, ref) {
+interface ExperienceProps {
+  rotationController: GestureRotationController
+}
+
+export const Experience = forwardRef<ExperienceHandle, ExperienceProps>(function Experience(
+  { rotationController },
+  ref,
+) {
   const controlsRef = useRef<MouseOrbitControlsHandle>(null)
 
   useImperativeHandle(ref, () => ({
-    resetView: () => controlsRef.current?.reset(),
+    resetView: () => {
+      resetCompleteView(controlsRef.current?.reset, rotationController)
+    },
   }))
 
   return (
@@ -24,7 +35,7 @@ export const Experience = forwardRef<ExperienceHandle>(function Experience(_, re
       gl={{ antialias: true, alpha: true }}
       shadows
     >
-      <Scene />
+      <Scene rotationController={rotationController} />
       <MouseOrbitControls ref={controlsRef} />
     </Canvas>
   )

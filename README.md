@@ -17,16 +17,17 @@ MorphArc is the foundation of a browser-based application for exploring and mani
 - Live hand count and left/right handedness reporting
 - Geometry-based left-pinch and right-finger-distance diagnostics
 - Hand-size normalization, hysteresis, dead zones, and EMA-smoothed signals
+- Left-hand pinch-and-move model rotation with preserved orientation after release
+- Frame-rate-independent pitch/yaw damping and combined camera/model Reset View
 - Animated geometric demo object with lighting and spatial reference grid
 
 ## Planned capabilities
 
-- Left-hand movement for model rotation
 - Right-hand pinch gestures for zoom
 - Gestures for selecting, moving, resetting, and inspecting model components
 - User-supplied 3D model support
 
-Hand-controlled model interaction, MediaPipe Gesture Recognizer, and custom model uploads are **not implemented**. Mouse controls remain the only way to manipulate the 3D view.
+Right-hand zoom, MediaPipe Gesture Recognizer, and custom model uploads are **not implemented**. Left-hand pinch movement rotates the demo model, while mouse orbit and zoom controls remain available.
 
 ## Technology stack
 
@@ -85,19 +86,39 @@ MorphArc interprets its application-owned hand landmarks with deterministic geom
 - Right thumb-tip/index-tip distance is normalized, smoothed, and classified as increasing, decreasing, or stable.
 - Both distances are divided by palm width between the index-finger MCP and pinky MCP, reducing changes caused by moving closer to the camera.
 - Low-confidence, unknown, duplicate-handedness, incomplete, non-finite, stale, and discontinuous samples are withheld instead of being assigned to the wrong signal.
-- The diagnostics panel and overlay visualize these signals, but none of them affect the model or Three.js camera yet.
+- The diagnostics panel and overlay continue to visualize both signals. Left-pinch movement controls model rotation; the right-hand signal remains diagnostics-only.
 
-All thresholds and smoothing values are centralized in `src/gestures/config.ts` for later tuning after physical testing.
+Gesture thresholds and smoothing values are centralized in `src/gestures/config.ts`. Model sensitivity, direction, pitch limits, and damping are centralized in `src/model-interaction/config.ts` for physical tuning.
 
-### Manual gesture check
+## Gesture-controlled model rotation
 
-1. Enable the camera and allow browser permission.
-2. Hold both hands clearly inside the preview.
-3. Pinch the left thumb and index finger together until **Rotation pinch** becomes active.
-4. Move the active left pinch point horizontally and vertically and confirm the X/Y indicators respond.
-5. Move the right thumb and index finger closer together and farther apart and confirm the distance direction changes.
-6. Confirm the 3D object does not respond; use the mouse to verify rotation and zoom still work.
-7. Stop and restart the camera and confirm pinch, movement, distance, and direction return to their initial states.
+The left pinch acts as an engagement clutch. MorphArc captures the model's current orientation when the established pinch state becomes active, then maps the existing smoothed, origin-relative movement to yaw and pitch. Repeating the same tracking sample cannot accumulate rotation. Releasing the pinch or losing the hand preserves the final orientation and requires a fresh engagement baseline.
+
+The mirrored preview's horizontal direction and camera coordinates' downward-positive vertical direction are corrected by explicit configuration multipliers. Pitch is clamped to a comfortable range, while yaw remains free for full inspection. React Three Fiber applies the target to a dedicated parent group using exponential, frame-rate-independent damping. The object's subtle floating animation remains on its child group and cannot overwrite gesture rotation.
+
+```text
+MediaPipe worker → GestureEngine → GestureRotationController
+                                      ↓
+                         R3F controlled parent group
+                                      ↓
+                         animated DemoObject child
+```
+
+The controller subscribes directly to `GestureEngine`. Gesture samples update mutable targets without React component-state updates; only low-frequency status changes notify the interface. OrbitControls continue to manipulate the camera independently.
+
+### Manual rotation check
+
+1. Enable the camera and hold the left hand clearly inside the preview.
+2. Pinch the left thumb and index finger and wait for **Model rotation: Active**.
+3. Move the pinch right and left; confirm horizontal model rotation.
+4. Move the pinch up and down; confirm vertical model tilt.
+5. Release the pinch; confirm the model remains at its final orientation.
+6. Pinch again; confirm rotation continues from that orientation rather than resetting.
+7. Remove the left hand; confirm the model remains still.
+8. Drag and scroll with the mouse; confirm OrbitControls still rotate and zoom the camera.
+9. Select **Reset View**; confirm both the camera view and model orientation reset.
+10. If reset was pressed during a pinch, release and pinch again; old movement must not restore the prior orientation.
+11. Move only the right-hand pinch; confirm it neither zooms nor rotates the model.
 
 ### Gesture troubleshooting
 
@@ -107,6 +128,13 @@ All thresholds and smoothing values are centralized in `src/gestures/config.ts` 
 - **Pinch does not activate:** Hold the thumb and index tips together steadily for several frames rather than tapping quickly.
 - **Unstable distance:** Keep the palm facing the camera and reduce rapid depth changes.
 - **Overlap or occlusion:** Separate the hands and uncover the thumb, index finger, and palm-width landmarks.
+- **Horizontal rotation reversed:** Change `horizontalDirection` in `src/model-interaction/config.ts` after confirming preview mirroring is applied only once.
+- **Vertical tilt reversed:** Change `verticalDirection` in the same configuration file.
+- **Rotation too slow or sensitive:** Adjust the horizontal and vertical sensitivity values conservatively.
+- **Rotation continues after release:** Confirm the diagnostic pinch state returns through Releasing to Inactive and that the hand remains reliably classified.
+- **Jump when pinch activates:** Hold the pinch steady through activation; the controller ignores the first active sample and captures a new baseline.
+- **Jump after Reset View:** Release the active pinch before engaging again; Reset View blocks samples from the old pinch origin until release.
+- **Decorative motion obscures control:** Reduce the child float/roll animation in `src/components/DemoObject.tsx`; gesture pitch and yaw remain isolated on its parent group.
 
 ## Validation and production build
 
@@ -125,4 +153,4 @@ npm run preview
 
 ## Project status
 
-3D viewer, webcam preview, hand-landmark visualization, and standalone gesture-signal diagnostics. Smoothed left-pinch movement and right-finger distance are calculated but intentionally do not control the model; mouse interaction remains the only active 3D control.
+3D viewer, webcam preview, hand-landmark visualization, gesture diagnostics, and left-hand pinch-and-move model rotation. Mouse camera controls remain active. Right-hand distance is calculated for diagnostics but does not zoom or otherwise control the scene.

@@ -6,11 +6,11 @@ import type { Group } from 'three'
 export function DemoObject() {
   const objectRef = useRef<Group>(null)
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     if (!objectRef.current) return
 
-    objectRef.current.rotation.y += delta * 0.08
     objectRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.65) * 0.05
+    objectRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.38) * 0.018
   })
 
   return (

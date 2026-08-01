@@ -108,7 +108,7 @@ export function GestureDiagnosticsPanel({ engine }: GestureDiagnosticsPanelProps
       </details>
 
       <p className="diagnostic-disclaimer">
-        Gesture diagnostics only — model control is not enabled
+        Left pinch controls model rotation · Right-hand zoom is diagnostics-only
       </p>
     </section>
   )
