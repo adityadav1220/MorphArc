@@ -1,5 +1,9 @@
+import { useCallback, useRef, useState } from 'react'
 import type { CameraController, CameraStatus } from '../hooks/useCamera'
+import { useHandTracking } from '../hooks/useHandTracking'
+import type { HandTrackingStatus } from '../hand-tracking/types'
 import { CameraPanel } from './CameraPanel'
+import type { HandLandmarkOverlayHandle } from './HandLandmarkOverlay'
 
 interface InterfaceOverlayProps {
   camera: CameraController
@@ -16,22 +20,50 @@ const CAMERA_STATUS_LABELS: Record<CameraStatus, string> = {
   error: 'Camera: Error',
 }
 
-function getGestureStatus(status: CameraStatus) {
-  return status === 'active'
-    ? 'Gesture control: Not enabled yet'
-    : 'Gesture control: Waiting for camera'
+const TRACKING_STATUS_LABELS: Record<HandTrackingStatus, string> = {
+  idle: 'Hand tracking: Waiting for camera',
+  loading: 'Hand tracking: Loading model',
+  ready: 'Hand tracking: Active',
+  tracking: 'Hand tracking: Active',
+  error: 'Hand tracking: Error',
+  unsupported: 'Hand tracking: Unsupported',
 }
 
 export function InterfaceOverlay({ camera, onReset }: InterfaceOverlayProps) {
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
+  const overlayRef = useRef<HandLandmarkOverlayHandle>(null)
+  const drawTrackingResult = useCallback(
+    (result: Parameters<HandLandmarkOverlayHandle['draw']>[0]) => {
+      overlayRef.current?.draw(result)
+    },
+    [],
+  )
+  const clearTrackingResult = useCallback(() => overlayRef.current?.clear(), [])
+  const tracking = useHandTracking({
+    active: camera.status === 'active',
+    video: videoElement,
+    onResult: drawTrackingResult,
+    onClear: clearTrackingResult,
+  })
   const statuses = [
     '3D Viewer: Ready',
     CAMERA_STATUS_LABELS[camera.status],
-    getGestureStatus(camera.status),
+    TRACKING_STATUS_LABELS[tracking.status],
   ]
+
+  if (camera.status === 'active' && (tracking.status === 'ready' || tracking.status === 'tracking')) {
+    statuses.push(`Hands detected: ${tracking.summary.count}`)
+  }
 
   return (
     <>
-      <CameraPanel camera={camera} />
+      <CameraPanel
+        camera={camera}
+        tracking={tracking}
+        videoElement={videoElement}
+        onVideoElement={setVideoElement}
+        overlayRef={overlayRef}
+      />
 
       <aside className="status-panel" aria-label="Viewer status">
         <ul className="status-list">

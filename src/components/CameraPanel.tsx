@@ -1,8 +1,18 @@
 import type { CameraController } from '../hooks/useCamera'
+import type { HandTrackingController } from '../hooks/useHandTracking'
 import { CameraPreview } from './CameraPreview'
+import {
+  HandLandmarkOverlay,
+  type HandLandmarkOverlayHandle,
+} from './HandLandmarkOverlay'
+import type { RefObject } from 'react'
 
 interface CameraPanelProps {
   camera: CameraController
+  tracking: HandTrackingController
+  videoElement: HTMLVideoElement | null
+  onVideoElement: (video: HTMLVideoElement | null) => void
+  overlayRef: RefObject<HandLandmarkOverlayHandle | null>
 }
 
 const ERROR_STATES = new Set<CameraController['status']>([
@@ -12,7 +22,19 @@ const ERROR_STATES = new Set<CameraController['status']>([
   'error',
 ])
 
-export function CameraPanel({ camera }: CameraPanelProps) {
+function formatHandedness(handedness: HandTrackingController['summary']['handedness'][number]) {
+  return handedness === 'unknown'
+    ? 'Hand detected'
+    : `${handedness[0].toUpperCase()}${handedness.slice(1)} hand`
+}
+
+export function CameraPanel({
+  camera,
+  tracking,
+  videoElement,
+  onVideoElement,
+  overlayRef,
+}: CameraPanelProps) {
   const isRequesting = camera.status === 'requesting'
   const isActive = camera.status === 'active' && camera.stream !== null
   const canRetry = camera.status !== 'unsupported'
@@ -31,7 +53,8 @@ export function CameraPanel({ camera }: CameraPanelProps) {
 
       {isActive && camera.stream ? (
         <div className="camera-frame">
-          <CameraPreview stream={camera.stream} />
+          <CameraPreview stream={camera.stream} onVideoElement={onVideoElement} />
+          <HandLandmarkOverlay ref={overlayRef} video={videoElement} />
           <span className="camera-live-label">Live preview</span>
         </div>
       ) : (
@@ -47,6 +70,35 @@ export function CameraPanel({ camera }: CameraPanelProps) {
       >
         {camera.message}
       </p>
+
+      {isActive && (
+        <div className="tracking-summary" aria-live="polite">
+          <div className="tracking-summary-row">
+            <span className={`tracking-indicator tracking-indicator--${tracking.status}`} />
+            <span>{tracking.message}</span>
+          </div>
+          {(tracking.status === 'ready' || tracking.status === 'tracking') && (
+            <div className="hand-count-row">
+              <strong>{tracking.summary.count}</strong>
+              <span>{tracking.summary.count === 1 ? 'hand detected' : 'hands detected'}</span>
+            </div>
+          )}
+          {tracking.summary.handedness.length > 0 && (
+            <div className="handedness-list" aria-label="Detected handedness">
+              {tracking.summary.handedness.map((handedness, index) => (
+                <span className="handedness-chip" key={`${handedness}-${index}`}>
+                  {formatHandedness(handedness)}
+                </span>
+              ))}
+            </div>
+          )}
+          {tracking.status === 'error' && (
+            <button className="tracking-retry" type="button" onClick={tracking.retry}>
+              Retry hand tracking
+            </button>
+          )}
+        </div>
+      )}
 
       {isActive ? (
         <button className="camera-button camera-button--stop" type="button" onClick={camera.stop}>

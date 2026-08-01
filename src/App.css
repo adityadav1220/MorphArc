@@ -199,6 +199,16 @@ a:focus-visible {
   transform: scaleX(-1);
 }
 
+.hand-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .camera-live-label {
   position: absolute;
   right: 0.48rem;
@@ -211,6 +221,7 @@ a:focus-visible {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   backdrop-filter: blur(6px);
+  z-index: 2;
 }
 
 .camera-placeholder {
@@ -257,6 +268,91 @@ a:focus-visible {
 
 .camera-message--error {
   color: #e2b6b4;
+}
+
+.tracking-summary {
+  display: grid;
+  gap: 0.52rem;
+  margin: 0 0 0.68rem;
+  padding: 0.62rem;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 0.62rem;
+  color: #8f99a8;
+  background: rgb(255 255 255 / 2.5%);
+  font-size: 0.65rem;
+  line-height: 1.38;
+}
+
+.tracking-summary-row {
+  display: flex;
+  gap: 0.48rem;
+  align-items: flex-start;
+}
+
+.tracking-indicator {
+  width: 0.38rem;
+  height: 0.38rem;
+  margin-top: 0.24rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #687380;
+}
+
+.tracking-indicator--loading {
+  background: #8eb9c3;
+  box-shadow: 0 0 10px rgb(142 185 195 / 42%);
+}
+
+.tracking-indicator--ready,
+.tracking-indicator--tracking {
+  background: #72e3c3;
+  box-shadow: 0 0 10px rgb(114 227 195 / 48%);
+}
+
+.tracking-indicator--error,
+.tracking-indicator--unsupported {
+  background: #d28f8b;
+}
+
+.hand-count-row {
+  display: flex;
+  gap: 0.38rem;
+  align-items: baseline;
+  color: #aeb9c6;
+}
+
+.hand-count-row strong {
+  color: #e6fbff;
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+
+.handedness-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.handedness-chip {
+  padding: 0.22rem 0.42rem;
+  border: 1px solid rgb(118 217 222 / 15%);
+  border-radius: 999px;
+  color: #b9dce2;
+  background: rgb(82 158 170 / 8%);
+  font-size: 0.57rem;
+  letter-spacing: 0.025em;
+}
+
+.tracking-retry {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  color: #a9dce6;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.62rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
 }
 
 .camera-button {

@@ -1,0 +1,4 @@
+# Generated MediaPipe runtime and model assets are preserved byte-for-byte.
+public/wasm/*.js -text -diff
+public/wasm/*.wasm -text -diff
+public/models/*.task -text -diff
