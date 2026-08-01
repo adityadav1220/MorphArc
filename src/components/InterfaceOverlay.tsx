@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CameraController, CameraStatus } from '../hooks/useCamera'
 import { useHandTracking } from '../hooks/useHandTracking'
 import type { HandTrackingStatus } from '../hand-tracking/types'
 import { CameraPanel } from './CameraPanel'
 import type { HandLandmarkOverlayHandle } from './HandLandmarkOverlay'
+import { GestureEngine } from '../gestures/GestureEngine'
 
 interface InterfaceOverlayProps {
   camera: CameraController
@@ -32,13 +33,18 @@ const TRACKING_STATUS_LABELS: Record<HandTrackingStatus, string> = {
 export function InterfaceOverlay({ camera, onReset }: InterfaceOverlayProps) {
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
   const overlayRef = useRef<HandLandmarkOverlayHandle>(null)
+  const gestureEngine = useMemo(() => new GestureEngine(), [])
   const drawTrackingResult = useCallback(
     (result: Parameters<HandLandmarkOverlayHandle['draw']>[0]) => {
-      overlayRef.current?.draw(result)
+      const gestures = gestureEngine.process(result)
+      overlayRef.current?.draw(result, gestures)
     },
-    [],
+    [gestureEngine],
   )
-  const clearTrackingResult = useCallback(() => overlayRef.current?.clear(), [])
+  const clearTrackingResult = useCallback(() => {
+    gestureEngine.reset('tracking-stopped')
+    overlayRef.current?.clear()
+  }, [gestureEngine])
   const tracking = useHandTracking({
     active: camera.status === 'active',
     video: videoElement,
@@ -51,9 +57,27 @@ export function InterfaceOverlay({ camera, onReset }: InterfaceOverlayProps) {
     TRACKING_STATUS_LABELS[tracking.status],
   ]
 
+  const diagnosticsActive =
+    tracking.status === 'tracking' && tracking.summary.count > 0
+  statuses.push(
+    diagnosticsActive
+      ? 'Gesture diagnostics: Active'
+      : 'Gesture diagnostics: Waiting for hands',
+  )
+
   if (camera.status === 'active' && (tracking.status === 'ready' || tracking.status === 'tracking')) {
     statuses.push(`Hands detected: ${tracking.summary.count}`)
   }
+
+  useEffect(() => {
+    if (camera.status !== 'active') {
+      gestureEngine.reset('tracking-stopped')
+    } else if (tracking.status === 'loading') {
+      gestureEngine.reset('session-restarted')
+    } else if (tracking.status === 'error' || tracking.status === 'unsupported') {
+      gestureEngine.reset('tracking-error')
+    }
+  }, [camera.status, gestureEngine, tracking.status])
 
   return (
     <>
@@ -63,6 +87,7 @@ export function InterfaceOverlay({ camera, onReset }: InterfaceOverlayProps) {
         videoElement={videoElement}
         onVideoElement={setVideoElement}
         overlayRef={overlayRef}
+        gestureEngine={gestureEngine}
       />
 
       <aside className="status-panel" aria-label="Viewer status">

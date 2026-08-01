@@ -130,6 +130,10 @@ a:focus-visible {
   background: rgb(11 15 21 / 76%);
   box-shadow: 0 24px 70px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 5%);
   backdrop-filter: blur(18px);
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+  scrollbar-color: rgb(112 158 168 / 35%) transparent;
+  scrollbar-width: thin;
 }
 
 .camera-panel-header {
@@ -355,6 +359,169 @@ a:focus-visible {
   text-underline-offset: 0.2rem;
 }
 
+.gesture-diagnostics {
+  display: grid;
+  gap: 0.58rem;
+  margin: 0 0 0.68rem;
+  padding: 0.7rem;
+  border: 1px solid rgb(112 201 210 / 12%);
+  border-radius: 0.68rem;
+  color: #8f99a8;
+  background: linear-gradient(145deg, rgb(45 88 96 / 8%), rgb(255 255 255 / 2%));
+}
+
+.gesture-heading-row,
+.gesture-signal-title,
+.gesture-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.gesture-heading-row h3 {
+  margin: 0;
+  color: #eef9fc;
+  font-size: 0.76rem;
+  font-weight: 620;
+}
+
+.gesture-input-state {
+  padding: 0.2rem 0.38rem;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 999px;
+  color: #778492;
+  font-size: 0.51rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.gesture-input-state--ready,
+.gesture-input-state--partial {
+  border-color: rgb(114 227 195 / 18%);
+  color: #91d8c5;
+}
+
+.gesture-input-state--ambiguous {
+  border-color: rgb(226 182 180 / 16%);
+  color: #d4a5a2;
+}
+
+.gesture-signal-group {
+  display: grid;
+  gap: 0.38rem;
+  padding-top: 0.52rem;
+  border-top: 1px solid rgb(255 255 255 / 6%);
+  font-size: 0.58rem;
+}
+
+.gesture-signal-title {
+  color: #778391;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.gesture-signal-title strong,
+.gesture-label-row strong {
+  color: #b8c4ce;
+  font-size: 0.57rem;
+  font-weight: 620;
+}
+
+.signal-meter {
+  position: relative;
+  overflow: hidden;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.signal-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3f8f89, #7ce2c8);
+  transition: width 90ms linear;
+}
+
+.signal-meter--right span {
+  background: linear-gradient(90deg, #4f659d, #88a8ff);
+}
+
+.movement-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.movement-axis {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.32rem;
+  align-items: center;
+  color: #687482;
+  font-size: 0.51rem;
+}
+
+.movement-axis > div {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(112 152 160 / 8%), rgb(112 152 160 / 35%), rgb(112 152 160 / 8%));
+}
+
+.movement-axis i {
+  position: absolute;
+  top: 50%;
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 50%;
+  background: #9de5d7;
+  box-shadow: 0 0 7px rgb(114 227 195 / 40%);
+  transform: translate(-50%, -50%);
+}
+
+.gesture-advanced {
+  border-top: 1px solid rgb(255 255 255 / 6%);
+  padding-top: 0.48rem;
+  font-size: 0.56rem;
+}
+
+.gesture-advanced summary {
+  color: #82909e;
+  cursor: pointer;
+}
+
+.gesture-advanced dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.42rem 0 0;
+}
+
+.gesture-advanced dl div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.gesture-advanced dt,
+.gesture-advanced dd {
+  margin: 0;
+}
+
+.gesture-advanced dd {
+  color: #b3c0ca;
+  font-variant-numeric: tabular-nums;
+}
+
+.diagnostic-disclaimer {
+  margin: 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgb(255 255 255 / 6%);
+  color: #86929f;
+  font-size: 0.55rem;
+  line-height: 1.4;
+}
+
 .camera-button {
   width: 100%;
   min-height: 2.45rem;
@@ -497,6 +664,7 @@ a:focus-visible {
     top: 5rem;
     right: 1.25rem;
     width: min(15.5rem, calc(100vw - 2.5rem));
+    max-height: calc(100vh - 6.25rem);
   }
 
   .status-panel {
@@ -519,5 +687,9 @@ a:focus-visible {
 
   .camera-frame {
     animation: none;
+  }
+
+  .signal-meter span {
+    transition: none;
   }
 }

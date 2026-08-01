@@ -6,6 +6,8 @@ import {
   type HandLandmarkOverlayHandle,
 } from './HandLandmarkOverlay'
 import type { RefObject } from 'react'
+import type { GestureEngine } from '../gestures/GestureEngine'
+import { GestureDiagnosticsPanel } from './GestureDiagnosticsPanel'
 
 interface CameraPanelProps {
   camera: CameraController
@@ -13,6 +15,7 @@ interface CameraPanelProps {
   videoElement: HTMLVideoElement | null
   onVideoElement: (video: HTMLVideoElement | null) => void
   overlayRef: RefObject<HandLandmarkOverlayHandle | null>
+  gestureEngine: GestureEngine
 }
 
 const ERROR_STATES = new Set<CameraController['status']>([
@@ -34,6 +37,7 @@ export function CameraPanel({
   videoElement,
   onVideoElement,
   overlayRef,
+  gestureEngine,
 }: CameraPanelProps) {
   const isRequesting = camera.status === 'requesting'
   const isActive = camera.status === 'active' && camera.stream !== null
@@ -99,6 +103,8 @@ export function CameraPanel({
           )}
         </div>
       )}
+
+      {isActive && <GestureDiagnosticsPanel engine={gestureEngine} />}
 
       {isActive ? (
         <button className="camera-button camera-button--stop" type="button" onClick={camera.stop}>

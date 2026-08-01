@@ -2,9 +2,10 @@ import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef }
 import { HAND_CONNECTIONS } from '../hand-tracking/connections'
 import { mapMirroredLandmarkToPreview } from '../hand-tracking/coordinates'
 import type { HandTrackingResult } from '../hand-tracking/types'
+import type { GestureDiagnosticState } from '../gestures/types'
 
 export interface HandLandmarkOverlayHandle {
-  draw: (result: HandTrackingResult) => void
+  draw: (result: HandTrackingResult, gestures?: GestureDiagnosticState) => void
   clear: () => void
 }
 
@@ -21,8 +22,12 @@ export const HandLandmarkOverlay = forwardRef<HandLandmarkOverlayHandle, HandLan
   function HandLandmarkOverlay({ video }, ref) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const latestResultRef = useRef<HandTrackingResult | null>(null)
+    const latestGesturesRef = useRef<GestureDiagnosticState | null>(null)
 
-    const render = useCallback((result: HandTrackingResult | null) => {
+    const render = useCallback((
+      result: HandTrackingResult | null,
+      gestures: GestureDiagnosticState | null,
+    ) => {
       const canvas = canvasRef.current
       const context = canvas?.getContext('2d')
       if (!canvas || !context) return
@@ -77,17 +82,53 @@ export const HandLandmarkOverlay = forwardRef<HandLandmarkOverlayHandle, HandLan
           context.arc(point.x, point.y, pointIndex === 0 ? 2.8 : 2.1, 0, Math.PI * 2)
           context.fill()
         })
+
+        const thumbTip = points[4]
+        const indexTip = points[8]
+        if (!thumbTip || !indexTip) return
+
+        const isLeftPinching =
+          hand.handedness === 'left' &&
+          (gestures?.left.pinchPhase === 'activating' ||
+            gestures?.left.pinchPhase === 'active' ||
+            gestures?.left.pinchPhase === 'releasing')
+        const isRightMeasurement = hand.handedness === 'right' && gestures?.right.detected
+
+        if (isLeftPinching || isRightMeasurement) {
+          context.strokeStyle = isLeftPinching
+            ? 'rgba(184, 255, 239, 0.9)'
+            : 'rgba(178, 197, 255, 0.62)'
+          context.lineWidth = isLeftPinching ? 2 : 1.2
+          context.beginPath()
+          context.moveTo(thumbTip.x, thumbTip.y)
+          context.lineTo(indexTip.x, indexTip.y)
+          context.stroke()
+        }
+
+        if (isLeftPinching) {
+          context.fillStyle = '#ffffff'
+          context.beginPath()
+          context.arc(thumbTip.x, thumbTip.y, 4, 0, Math.PI * 2)
+          context.arc(indexTip.x, indexTip.y, 4, 0, Math.PI * 2)
+          context.fill()
+          context.fillStyle = '#72e3c3'
+          context.beginPath()
+          context.arc((thumbTip.x + indexTip.x) / 2, (thumbTip.y + indexTip.y) / 2, 3.2, 0, Math.PI * 2)
+          context.fill()
+        }
       })
     }, [video])
 
     useImperativeHandle(ref, () => ({
-      draw: (result) => {
+      draw: (result, gestures) => {
         latestResultRef.current = result
-        render(result)
+        latestGesturesRef.current = gestures ?? null
+        render(result, gestures ?? null)
       },
       clear: () => {
         latestResultRef.current = null
-        render(null)
+        latestGesturesRef.current = null
+        render(null, null)
       },
     }))
 
@@ -95,7 +136,9 @@ export const HandLandmarkOverlay = forwardRef<HandLandmarkOverlayHandle, HandLan
       const canvas = canvasRef.current
       if (!canvas || typeof ResizeObserver === 'undefined') return
 
-      const observer = new ResizeObserver(() => render(latestResultRef.current))
+      const observer = new ResizeObserver(() =>
+        render(latestResultRef.current, latestGesturesRef.current),
+      )
       observer.observe(canvas)
       return () => observer.disconnect()
     }, [render])
