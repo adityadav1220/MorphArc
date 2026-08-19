@@ -4,6 +4,8 @@
 
 MorphArc is the foundation of a browser-based application for exploring and manipulating 3D models with intuitive hand gestures detected through a webcam.
 
+**Live app:** [morpharc.vercel.app](https://morpharc.vercel.app)
+
 ## Current capabilities
 
 - Responsive, full-screen 3D viewer
