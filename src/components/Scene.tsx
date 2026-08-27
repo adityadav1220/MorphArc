@@ -1,12 +1,14 @@
 import { ContactShadows, Grid } from '@react-three/drei'
 import type { GestureRotationController } from '../model-interaction/GestureRotationController'
+import type { GestureZoomController } from '../model-interaction/GestureZoomController'
 import { GestureControlledModel } from './GestureControlledModel'
 
 interface SceneProps {
   rotationController: GestureRotationController
+  zoomController: GestureZoomController
 }
 
-export function Scene({ rotationController }: SceneProps) {
+export function Scene({ rotationController, zoomController }: SceneProps) {
   return (
     <>
       <color attach="background" args={['#080b10']} />
@@ -23,7 +25,7 @@ export function Scene({ rotationController }: SceneProps) {
       <pointLight position={[-4, 1, -3]} intensity={20} color="#39c6d8" distance={9} />
       <pointLight position={[3, -1, 2]} intensity={10} color="#5c75ff" distance={7} />
 
-      <GestureControlledModel controller={rotationController} />
+      <GestureControlledModel controller={rotationController} zoomController={zoomController} />
 
       <ContactShadows
         position={[0, -1.74, 0]}

@@ -7,12 +7,14 @@ import type { HandLandmarkOverlayHandle } from './HandLandmarkOverlay'
 import { GestureEngine } from '../gestures/GestureEngine'
 import type { GestureRotationController } from '../model-interaction/GestureRotationController'
 import { ModelRotationStatus } from './ModelRotationStatus'
+import type { GestureZoomController } from '../model-interaction/GestureZoomController'
 
 interface InterfaceOverlayProps {
   camera: CameraController
   onReset: () => void
   gestureEngine: GestureEngine
   rotationController: GestureRotationController
+  zoomController: GestureZoomController
 }
 
 const CAMERA_STATUS_LABELS: Record<CameraStatus, string> = {
@@ -39,6 +41,7 @@ export function InterfaceOverlay({
   onReset,
   gestureEngine,
   rotationController,
+  zoomController,
 }: InterfaceOverlayProps) {
   const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
   const overlayRef = useRef<HandLandmarkOverlayHandle>(null)
@@ -96,6 +99,7 @@ export function InterfaceOverlay({
         onVideoElement={setVideoElement}
         overlayRef={overlayRef}
         gestureEngine={gestureEngine}
+        zoomController={zoomController}
       />
 
       <aside className="status-panel" aria-label="Viewer status">
@@ -112,7 +116,7 @@ export function InterfaceOverlay({
 
       <div className="controls-bar">
         <p className="interaction-hint">
-          Pinch with your left hand, then move to rotate · Mouse drag and scroll remain available
+          Left pinch and move rotates · Right thumb/index distance zooms · Mouse controls remain available
         </p>
         <button className="reset-button" type="button" onClick={onReset}>
           Reset View

@@ -4,6 +4,7 @@ import type { GestureDiagnosticState, PinchPhase } from '../gestures/types'
 import { resetCompleteView } from './resetCompleteView'
 import { MODEL_ROTATION_CONFIG } from './config'
 import { GestureRotationController } from './GestureRotationController'
+import { GestureZoomController } from './GestureZoomController'
 
 function snapshot(
   timestampMs: number,
@@ -176,8 +177,11 @@ describe('GestureRotationController lifecycle', () => {
     const cameraReset = vi.fn()
     const controller = new GestureRotationController()
     const modelReset = vi.spyOn(controller, 'reset')
-    resetCompleteView(cameraReset, controller)
+    const zoomController = new GestureZoomController()
+    const zoomReset = vi.spyOn(zoomController, 'reset')
+    resetCompleteView(cameraReset, controller, zoomController)
     expect(cameraReset).toHaveBeenCalledOnce()
     expect(modelReset).toHaveBeenCalledOnce()
+    expect(zoomReset).toHaveBeenCalledOnce()
   })
 })

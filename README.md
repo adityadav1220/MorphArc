@@ -20,16 +20,17 @@ MorphArc is the foundation of a browser-based application for exploring and mani
 - Geometry-based left-pinch and right-finger-distance diagnostics
 - Hand-size normalization, hysteresis, dead zones, and EMA-smoothed signals
 - Left-hand pinch-and-move model rotation with preserved orientation after release
-- Frame-rate-independent pitch/yaw damping and combined camera/model Reset View
+- Right-hand finger-distance zoom and simultaneous two-hand model interaction
+- Frame-rate-independent rotation/scale damping and combined camera/model Reset View
+- Mouse fallback controls that remain independent of gesture manipulation
 - Animated geometric demo object with lighting and spatial reference grid
 
 ## Planned capabilities
 
-- Right-hand pinch gestures for zoom
-- Gestures for selecting, moving, resetting, and inspecting model components
+- Gestures for selecting, moving, and inspecting model components
 - User-supplied 3D model support
 
-Right-hand zoom, MediaPipe Gesture Recognizer, and custom model uploads are **not implemented**. Left-hand pinch movement rotates the demo model, while mouse orbit and zoom controls remain available.
+MediaPipe Gesture Recognizer and custom model uploads are **not implemented**. Left-hand pinch movement rotates the demo model, right-hand finger distance changes its scale, and mouse orbit and zoom controls remain available.
 
 ## Technology stack
 
@@ -82,13 +83,13 @@ The browser must support camera access, Web Workers, `ImageBitmap`, WebAssembly,
 
 MorphArc interprets its application-owned hand landmarks with deterministic geometry; it does not use MediaPipe Gesture Recognizer or another gesture-classification model.
 
-- The proposed rotation engagement signal is a left thumb-tip/index-tip pinch.
+- The rotation engagement signal is a left thumb-tip/index-tip pinch.
 - Pinch activation and release require consecutive samples and use separate thresholds to prevent boundary flicker.
 - The left pinch midpoint is EMA-smoothed, and its horizontal and vertical movement from the activation point is calculated with a small dead zone.
-- Right thumb-tip/index-tip distance is normalized, smoothed, and classified as increasing, decreasing, or stable.
+- Right thumb-tip/index-tip distance is hand-size normalized, EMA-smoothed, and classified as increasing, decreasing, or stable.
 - Both distances are divided by palm width between the index-finger MCP and pinky MCP, reducing changes caused by moving closer to the camera.
 - Low-confidence, unknown, duplicate-handedness, incomplete, non-finite, stale, and discontinuous samples are withheld instead of being assigned to the wrong signal.
-- The diagnostics panel and overlay continue to visualize both signals. Left-pinch movement controls model rotation; the right-hand signal remains diagnostics-only.
+- The diagnostics panel and overlay visualize both signals. Left-pinch movement controls rotation and right-finger distance controls model scale.
 
 Gesture thresholds and smoothing values are centralized in `src/gestures/config.ts`. Model sensitivity, direction, pitch limits, and damping are centralized in `src/model-interaction/config.ts` for physical tuning.
 
@@ -108,6 +109,45 @@ MediaPipe worker → GestureEngine → GestureRotationController
 
 The controller subscribes directly to `GestureEngine`. Gesture samples update mutable targets without React component-state updates; only low-frequency status changes notify the interface. OrbitControls continue to manipulate the camera independently.
 
+## Gesture-controlled model zoom
+
+When the first reliable right-hand distance arrives, MorphArc captures both that smoothed distance and the model's current target scale. Later samples map the origin-relative distance change to scale, so spreading the thumb and index finger zooms in and closing them zooms out without repeatedly accumulating the same input. The existing normalized-distance dead zone prevents drift around the baseline.
+
+Scale is clamped from `0.55x` to `2.2x`. The default sensitivity is `1.35` model-scale units per palm-width-normalized distance unit, with a positive direction multiplier. The React Three Fiber frame loop damps the displayed uniform X/Y/Z scale toward the target. This changes the gesture-controlled model parent group—not the perspective camera—so mouse-wheel zoom remains handled independently by OrbitControls.
+
+Hand loss, an unreliable signal, tracking loss, or a session restart ends zoom engagement and clears its baseline while preserving the current scale. A returning hand captures a new baseline from the preserved scale, preventing a jump. Reset View immediately restores scale `1`, clears the old zoom baseline, and makes the next reliable sample a fresh no-motion baseline.
+
+```text
+MediaPipe worker → GestureEngine ─┬→ GestureRotationController → model rotation
+                                  └→ GestureZoomController     → model scale
+                                                                    ↓
+                                                               DemoObject
+```
+
+### Manual right-hand zoom check
+
+1. Start MorphArc and enable the camera.
+2. Hold the right hand clearly inside the frame, initially keeping the left hand out.
+3. Hold thumb and index finger at a comfortable distance.
+4. Slowly move them farther apart; confirm the model becomes larger.
+5. Slowly move them closer together; confirm the model becomes smaller.
+6. Hold the fingers steady; confirm the scale stops changing.
+7. Remove the right hand; confirm zoom stops.
+8. Bring the right hand back; confirm no jump occurs.
+9. Exercise the maximum and minimum scale limits.
+10. Add the left hand and pinch; confirm rotation and zoom work together.
+11. Use mouse drag and wheel; confirm both mouse controls remain functional.
+12. Press **Reset View**; confirm camera view, model rotation, and model scale return to defaults.
+
+### Zoom troubleshooting
+
+- **Zoom direction reversed:** Change `direction` in `src/model-interaction/config.ts` only after confirming handedness and preview mirroring.
+- **Zoom too sensitive or too slow:** Tune `sensitivity` conservatively; do not change normalization to compensate.
+- **Zoom continues while still:** Check the right-distance direction diagnostic and tune the existing normalized dead zone only with observed data.
+- **Jump when the right hand appears or returns:** Keep the hand steady while the reliable baseline is captured and keep palm-width landmarks visible.
+- **Jump after Reset View:** Keep the right hand steady for the first post-reset accepted sample, which establishes the fresh baseline.
+- **Conflicting left/right classification:** Separate uncrossed hands, keep both palms visible, and avoid thumb/index occlusion.
+
 ### Manual rotation check
 
 1. Enable the camera and hold the left hand clearly inside the preview.
@@ -120,7 +160,7 @@ The controller subscribes directly to `GestureEngine`. Gesture samples update mu
 8. Drag and scroll with the mouse; confirm OrbitControls still rotate and zoom the camera.
 9. Select **Reset View**; confirm both the camera view and model orientation reset.
 10. If reset was pressed during a pinch, release and pinch again; old movement must not restore the prior orientation.
-11. Move only the right-hand pinch; confirm it neither zooms nor rotates the model.
+11. Move only the right hand; confirm it changes scale without changing rotation.
 
 ### Gesture troubleshooting
 
@@ -155,4 +195,4 @@ npm run preview
 
 ## Project status
 
-3D viewer, webcam preview, hand-landmark visualization, gesture diagnostics, and left-hand pinch-and-move model rotation. Mouse camera controls remain active. Right-hand distance is calculated for diagnostics but does not zoom or otherwise control the scene.
+3D viewer, webcam preview, hand-landmark visualization, gesture diagnostics, left-hand pinch-and-move rotation, and right-hand finger-distance model zoom. Both gestures can operate together while mouse camera controls remain active. Real-world behavior depends on lighting, hand visibility, camera quality, and occlusion.

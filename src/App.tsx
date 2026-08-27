@@ -5,14 +5,17 @@ import { InterfaceOverlay } from './components/InterfaceOverlay'
 import { useCamera } from './hooks/useCamera'
 import { GestureEngine } from './gestures/GestureEngine'
 import { GestureRotationController } from './model-interaction/GestureRotationController'
+import { GestureZoomController } from './model-interaction/GestureZoomController'
 
 function App() {
   const experienceRef = useRef<ExperienceHandle>(null)
   const camera = useCamera()
   const gestureEngine = useMemo(() => new GestureEngine(), [])
   const rotationController = useMemo(() => new GestureRotationController(), [])
+  const zoomController = useMemo(() => new GestureZoomController(), [])
 
   useEffect(() => rotationController.connect(gestureEngine), [gestureEngine, rotationController])
+  useEffect(() => zoomController.connect(gestureEngine), [gestureEngine, zoomController])
 
   return (
     <main className="app-shell">
@@ -29,13 +32,14 @@ function App() {
       </header>
 
       <section id="viewer" className="viewer" aria-label="Interactive 3D viewer">
-        <Experience ref={experienceRef} rotationController={rotationController} />
+        <Experience ref={experienceRef} rotationController={rotationController} zoomController={zoomController} />
       </section>
 
       <InterfaceOverlay
         camera={camera}
         gestureEngine={gestureEngine}
         rotationController={rotationController}
+        zoomController={zoomController}
         onReset={() => experienceRef.current?.resetView()}
       />
     </main>

@@ -2,9 +2,18 @@ import { useSyncExternalStore } from 'react'
 import type { GestureEngine } from '../gestures/GestureEngine'
 import { GESTURE_CONFIG } from '../gestures/config'
 import type { DistanceDirection, PinchPhase } from '../gestures/types'
+import type { GestureZoomController, ModelZoomStatus } from '../model-interaction/GestureZoomController'
 
 interface GestureDiagnosticsPanelProps {
   engine: GestureEngine
+  zoomController: GestureZoomController
+}
+
+const ZOOM_LABELS: Record<ModelZoomStatus, string> = {
+  waiting: 'Waiting for right hand',
+  'signal-unavailable': 'Signal unavailable',
+  ready: 'Ready',
+  active: 'Active',
 }
 
 const PINCH_LABELS: Record<PinchPhase, string> = {
@@ -28,8 +37,13 @@ function rounded(value: number | null) {
   return value === null ? '—' : value.toFixed(3)
 }
 
-export function GestureDiagnosticsPanel({ engine }: GestureDiagnosticsPanelProps) {
+export function GestureDiagnosticsPanel({ engine, zoomController }: GestureDiagnosticsPanelProps) {
   const state = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot)
+  const zoom = useSyncExternalStore(
+    zoomController.subscribeStatus,
+    zoomController.getStatusSnapshot,
+    zoomController.getStatusSnapshot,
+  )
   const pinchStrength = state.left.normalizedPinchDistance === null
     ? 0
     : clampPercent(
@@ -95,6 +109,10 @@ export function GestureDiagnosticsPanel({ engine }: GestureDiagnosticsPanelProps
         <div className="signal-meter signal-meter--right" aria-label={`Right finger distance ${Math.round(rightDistance)} percent`}>
           <span style={{ width: `${rightDistance}%` }} />
         </div>
+        <div className="gesture-label-row">
+          <span>Model zoom</span>
+          <strong>{ZOOM_LABELS[zoom.status]}</strong>
+        </div>
       </div>
 
       <details className="gesture-advanced">
@@ -108,7 +126,7 @@ export function GestureDiagnosticsPanel({ engine }: GestureDiagnosticsPanelProps
       </details>
 
       <p className="diagnostic-disclaimer">
-        Left pinch controls model rotation · Right-hand zoom is diagnostics-only
+        Move right thumb and index finger apart or together to zoom
       </p>
     </section>
   )
