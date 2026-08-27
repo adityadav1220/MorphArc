@@ -18,3 +18,18 @@ export const MODEL_ROTATION_CONFIG = {
 } as const
 
 export const INITIAL_MODEL_ROTATION = { pitch: 0, yaw: 0 } as const
+
+export const MODEL_ZOOM_CONFIG = {
+  // Model-scale units produced by one palm-width-normalized finger-distance unit.
+  sensitivity: 1.35,
+  // Positive preserves natural semantics: spreading fingers makes the model larger.
+  direction: 1,
+  minimumScale: 0.55,
+  maximumScale: 2.2,
+  // Exponential damping strength in inverse seconds.
+  dampingStrength: 10,
+  // Scale differences below this threshold snap exactly to the target.
+  snapThreshold: 0.0001,
+} as const
+
+export const INITIAL_MODEL_SCALE = 1

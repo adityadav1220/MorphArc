@@ -8,6 +8,7 @@ import {
 import type { RefObject } from 'react'
 import type { GestureEngine } from '../gestures/GestureEngine'
 import { GestureDiagnosticsPanel } from './GestureDiagnosticsPanel'
+import type { GestureZoomController } from '../model-interaction/GestureZoomController'
 
 interface CameraPanelProps {
   camera: CameraController
@@ -16,6 +17,7 @@ interface CameraPanelProps {
   onVideoElement: (video: HTMLVideoElement | null) => void
   overlayRef: RefObject<HandLandmarkOverlayHandle | null>
   gestureEngine: GestureEngine
+  zoomController: GestureZoomController
 }
 
 const ERROR_STATES = new Set<CameraController['status']>([
@@ -38,6 +40,7 @@ export function CameraPanel({
   onVideoElement,
   overlayRef,
   gestureEngine,
+  zoomController,
 }: CameraPanelProps) {
   const isRequesting = camera.status === 'requesting'
   const isActive = camera.status === 'active' && camera.stream !== null
@@ -104,7 +107,7 @@ export function CameraPanel({
         </div>
       )}
 
-      {isActive && <GestureDiagnosticsPanel engine={gestureEngine} />}
+      {isActive && <GestureDiagnosticsPanel engine={gestureEngine} zoomController={zoomController} />}
 
       {isActive ? (
         <button className="camera-button camera-button--stop" type="button" onClick={camera.stop}>

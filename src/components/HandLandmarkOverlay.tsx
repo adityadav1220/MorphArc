@@ -93,16 +93,26 @@ export const HandLandmarkOverlay = forwardRef<HandLandmarkOverlayHandle, HandLan
             gestures?.left.pinchPhase === 'active' ||
             gestures?.left.pinchPhase === 'releasing')
         const isRightMeasurement = hand.handedness === 'right' && gestures?.right.detected
+        const isRightZoomActive =
+          isRightMeasurement && gestures?.right.reliable && gestures.right.direction !== 'stable'
 
         if (isLeftPinching || isRightMeasurement) {
           context.strokeStyle = isLeftPinching
             ? 'rgba(184, 255, 239, 0.9)'
-            : 'rgba(178, 197, 255, 0.62)'
-          context.lineWidth = isLeftPinching ? 2 : 1.2
+            : isRightZoomActive ? 'rgba(202, 215, 255, 0.9)' : 'rgba(178, 197, 255, 0.62)'
+          context.lineWidth = isLeftPinching ? 2 : isRightZoomActive ? 1.8 : 1.2
           context.beginPath()
           context.moveTo(thumbTip.x, thumbTip.y)
           context.lineTo(indexTip.x, indexTip.y)
           context.stroke()
+        }
+
+        if (isRightZoomActive) {
+          context.fillStyle = 'rgba(218, 226, 255, 0.92)'
+          context.beginPath()
+          context.arc(thumbTip.x, thumbTip.y, 3.2, 0, Math.PI * 2)
+          context.arc(indexTip.x, indexTip.y, 3.2, 0, Math.PI * 2)
+          context.fill()
         }
 
         if (isLeftPinching) {
